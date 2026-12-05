@@ -310,7 +310,7 @@ def _write_text_page(d, page):
         for li, line in enumerate(lines):
             spans = [s for s in line["spans"] if s["text"]]
             for s in spans:
-                txt = s["text"]
+                txt = s["text"].replace("\u00ad", "-")
                 run = p.add_run(txt)
                 f = run.font
                 f.size = Pt(max(6, round(s["size"] * 2) / 2))
@@ -333,26 +333,69 @@ def _write_text_page(d, page):
                     p.add_run(" ")
 
 
-def _write_ocr_page(d, page, lang, dpi):
-    """Taranmış sayfayı OCR ile DÜZENLENEBİLİR metne çevirir (resim eklenmez)."""
-    zoom = dpi / 72.0
-    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
-    img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+def _cluster(vals, tol):
+    """Yakın koordinatları tek çizgide birleştirir."""
+    out = []
+    for v in sorted(vals):
+        if out and v - out[-1][-1] <= tol:
+            out[-1].append(v)
+        else:
+            out.append([v])
+    return [int(sum(g) / len(g)) for g in out]
+
+
+def _find_scan_tables(gray):
+    """Taranmış görüntüde çerçeveli tabloları bulur.
+    Dönüş: (çizgisiz_görüntü, [(x0,y0,x1,y1, satır_y_listesi, sütun_x_listesi), ...])"""
+    try:
+        import cv2
+        import numpy as np
+    except Exception:
+        return gray, []
+    arr = np.array(gray)
+    bw = cv2.adaptiveThreshold(255 - arr, 255, cv2.ADAPTIVE_THRESH_MEAN_C,
+                               cv2.THRESH_BINARY, 15, -2)
+    h, w = bw.shape
+    hk = cv2.getStructuringElement(cv2.MORPH_RECT, (max(20, w // 35), 1))
+    vk = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(20, h // 50)))
+    hor = cv2.dilate(cv2.erode(bw, hk), hk)
+    ver = cv2.dilate(cv2.erode(bw, vk), vk)
+    grid = cv2.add(hor, ver)
+    # Çizgileri sil → OCR daha temiz okur
+    clean = arr.copy()
+    clean[cv2.dilate(grid, np.ones((3, 3), np.uint8)) > 0] = 255
+
+    tables = []
+    contours, _ = cv2.findContours(grid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    for c in contours:
+        x, y, cw, ch = cv2.boundingRect(c)
+        if cw < w * 0.15 or ch < h * 0.02:
+            continue
+        sub_h = hor[y:y + ch, x:x + cw]
+        sub_v = ver[y:y + ch, x:x + cw]
+        rows = _cluster([i for i in range(ch) if sub_h[i].sum() > 0.5 * cw * 255], 6)
+        cols = _cluster([j for j in range(cw) if sub_v[:, j].sum() > 0.5 * ch * 255], 6)
+        if len(rows) >= 2 and len(cols) >= 2 and (len(rows) - 1) * (len(cols) - 1) >= 2:
+            tables.append((x, y, x + cw, y + ch, [y + r for r in rows], [x + k for k in cols]))
+    return Image.fromarray(clean), tables
+
+
+def _ocr_paragraphs(img, lang):
+    """Görüntüden paragrafları (metin, ortalama yükseklik, üst y) olarak çıkarır."""
     data = pytesseract.image_to_data(img, lang=lang, config="--psm 3",
                                      output_type=pytesseract.Output.DICT)
-    # Tesseract blok/paragraf/satır yapısına göre paragrafları yeniden kur
     paras, order = {}, []
     for i, word in enumerate(data["text"]):
         if not word or not word.strip() or float(data["conf"][i]) < 0:
             continue
         key = (data["block_num"][i], data["par_num"][i])
         if key not in paras:
-            paras[key] = {"lines": {}, "h": []}
+            paras[key] = {"lines": {}, "h": [], "y": data["top"][i]}
             order.append(key)
         paras[key]["lines"].setdefault(data["line_num"][i], []).append(word)
         paras[key]["h"].append(data["height"][i])
-    heights = [h for k in order for h in paras[k]["h"]] or [1]
-    body_h = sorted(heights)[len(heights) // 2]
+        paras[key]["y"] = min(paras[key]["y"], data["top"][i])
+    result = []
     for key in order:
         par = paras[key]
         text = ""
@@ -362,15 +405,61 @@ def _write_ocr_page(d, page, lang, dpi):
                 text = text[:-1] + line
             else:
                 text = (text + " " + line).strip()
-        if not text:
+        if text:
+            result.append((text, sum(par["h"]) / len(par["h"]), par["y"]))
+    return result
+
+
+def _write_ocr_page(d, page, lang, dpi):
+    """Taranmış sayfayı OCR ile DÜZENLENEBİLİR metne çevirir (resim eklenmez).
+    Çerçeveli tablolar algılanır ve gerçek Word tablosuna dönüştürülür."""
+    zoom = dpi / 72.0
+    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+    img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    gray = img.convert("L")
+    clean, tables = _find_scan_tables(gray)
+
+    # Tablo dışındaki metin: tablo bölgelerini beyazla, sonra OCR
+    text_img = clean.copy()
+    if tables:
+        from PIL import ImageDraw
+        dr = ImageDraw.Draw(text_img)
+        for (x0, y0, x1, y1, _, _) in tables:
+            dr.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], fill=255)
+    paras = _ocr_paragraphs(text_img, lang)
+
+    items = [(y, "p", (t, hh)) for (t, hh, y) in paras]
+    for tb in tables:
+        items.append((tb[1], "t", tb))
+    items.sort(key=lambda x: x[0])
+
+    heights = [hh for (_, hh, _) in paras] or [1]
+    body_h = sorted(heights)[len(heights) // 2]
+    for _, kind, obj in items:
+        if kind == "p":
+            text, hh = obj
+            p = d.add_paragraph()
+            run = p.add_run(text)
+            size = 11 * hh / body_h if body_h else 11
+            run.font.size = Pt(min(28, max(8, round(size))))
+            if size >= 14:
+                run.font.bold = True       # büyük yazılar = başlık
             continue
-        p = d.add_paragraph()
-        run = p.add_run(text)
-        avg_h = sum(par["h"]) / len(par["h"])
-        size = 11 * avg_h / body_h if body_h else 11
-        run.font.size = Pt(min(28, max(8, round(size))))
-        if size >= 14:
-            run.font.bold = True       # büyük yazılar = başlık
+        x0, y0, x1, y1, rows, cols = obj
+        tbl = d.add_table(rows=len(rows) - 1, cols=len(cols) - 1)
+        tbl.style = "Table Grid"
+        for i in range(len(rows) - 1):
+            for j in range(len(cols) - 1):
+                box = (cols[j] + 3, rows[i] + 3, cols[j + 1] - 3, rows[i + 1] - 3)
+                if box[2] - box[0] < 8 or box[3] - box[1] < 8:
+                    continue
+                cell = clean.crop(box)
+                # Kenar boşluğu ekle: Tesseract kenara yapışık yazıyı kötü okur
+                pad = Image.new("L", (cell.width + 40, cell.height + 40), 255)
+                pad.paste(cell, (20, 20))
+                txt = pytesseract.image_to_string(pad, lang=lang, config="--psm 6").strip()
+                tbl.cell(i, j).text = " ".join(txt.split())
+        d.add_paragraph()
 
 
 def convert_editable(pdf, out, pages, password, progress_cb, cancel_ev, dpi=300):
@@ -416,6 +505,31 @@ def convert_editable(pdf, out, pages, password, progress_cb, cancel_ev, dpi=300)
         return no_ocr_pages
     finally:
         src.close()
+
+
+def fix_docx(path):
+    """pdf2docx çıktısındaki görünmez 'yumuşak tire' (U+00AD) karakterlerini normal
+    tireye çevirir; aksi halde PDF'te görünen tireler Word'de kaybolur."""
+    if not HAS_DOCX:
+        return
+    d = docx.Document(str(path))
+    changed = False
+
+    def walk(paragraphs):
+        nonlocal changed
+        for par in paragraphs:
+            for r in par.runs:
+                if "\u00ad" in r.text:
+                    r.text = r.text.replace("\u00ad", "-")
+                    changed = True
+
+    walk(d.paragraphs)
+    for t in d.tables:
+        for row in t.rows:
+            for c in row.cells:
+                walk(c.paragraphs)
+    if changed:
+        d.save(str(path))
 
 
 def verify_docx(path):
@@ -778,6 +892,7 @@ class App(BaseTk):
                         q.put(("log", f"{pdf.name}: OCR yapılamayan sayfalar: {miss}", "warn"))
                 else:
                     convert_layout(pdf, tmp_out, pages, password, prog, self.cancel_ev)
+                    fix_docx(tmp_out)
 
                 n_par, n_tab = verify_docx(tmp_out)
                 if target.exists():

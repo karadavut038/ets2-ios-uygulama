@@ -34,7 +34,7 @@ p.insert_image(p.rect, pixmap=pix); s.save(str(scan)); s.close(); src.close()
 
 ev = threading.Event()
 cb = lambda f, m: print(f"  {int(f*100):3d}%  {m}")
-need = ["SEVK", "İstanbul", "Kayseri", "Ömer Çelik", "Işıl Güneş"]
+need = ["SEVK İRSALİYESİ -", "İstanbul", "Kayseri", "Ömer Çelik", "Işıl Güneş"]
 fail = False
 
 def check(path, label, needed, want_table):
@@ -46,6 +46,8 @@ def check(path, label, needed, want_table):
             text += "\n" + " | ".join(c.text for c in row.cells)
     inline_imgs = len(d.inline_shapes)
     missing = [n for n in needed if n not in text]
+    if "\u00ad" in text:
+        missing.append("yumusak-tire-kaldi")
     print(f"[{label}] tablo={len(d.tables)} resim={inline_imgs} eksik={missing}")
     print(text[:600])
     if missing or (want_table and len(d.tables) == 0):
@@ -53,6 +55,7 @@ def check(path, label, needed, want_table):
 
 print("== Düzeni koru modu ==")
 C.convert_layout(pdf, out_dir / "duzen.docx", None, None, cb, ev)
+C.fix_docx(out_dir / "duzen.docx")
 check(out_dir / "duzen.docx", "duzen", need, True)
 
 print("== Tam düzenlenebilir modu ==")
@@ -67,7 +70,7 @@ if not C.TESSERACT_PATH:
     print("HATA: Tesseract bulunamadı"); fail = True
 else:
     C.convert_editable(scan, out_dir / "ocr.docx", None, None, cb, ev)
-    check(out_dir / "ocr.docx", "ocr", ["SEVK", "Kayseri", "Ömer"], False)
+    check(out_dir / "ocr.docx", "ocr", ["SEVK", "Kayseri", "Plaka", "38 ABC 123", "Ömer Çelik", "Işıl Güneş", "18 ton"], True)
 
 print("SONUÇ:", "BAŞARISIZ" if fail else "BAŞARILI")
 sys.exit(1 if fail else 0)
