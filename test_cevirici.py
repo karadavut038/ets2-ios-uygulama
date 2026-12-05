@@ -40,7 +40,7 @@ fail = False
 def check(path, label, needed, want_table):
     global fail
     d = docx.Document(str(path))
-    text = "\n".join(p.text for p in d.paragraphs)
+    text = "\n".join(p.text for p in d.paragraphs).replace("\xa0", " ")
     for t in d.tables:
         for row in t.rows:
             text += "\n" + " | ".join(c.text for c in row.cells)
@@ -57,6 +57,10 @@ print("== Düzeni koru modu ==")
 C.convert_layout(pdf, out_dir / "duzen.docx", None, None, cb, ev)
 C.fix_docx(out_dir / "duzen.docx")
 check(out_dir / "duzen.docx", "duzen", need, True)
+_d = docx.Document(str(out_dir / "duzen.docx"))
+for _p in _d.paragraphs[:4]:
+    print("PARA", repr(_p.text))
+    print(_p._p.xml[:1800])
 
 print("== Tam düzenlenebilir modu ==")
 C.convert_editable(pdf, out_dir / "editable.docx", None, None, cb, ev)

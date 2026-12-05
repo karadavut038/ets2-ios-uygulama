@@ -310,7 +310,7 @@ def _write_text_page(d, page):
         for li, line in enumerate(lines):
             spans = [s for s in line["spans"] if s["text"]]
             for s in spans:
-                txt = s["text"].replace("\u00ad", "-")
+                txt = s["text"].replace("\u00ad", "-").replace("\xa0", " ")
                 run = p.add_run(txt)
                 f = run.font
                 f.size = Pt(max(6, round(s["size"] * 2) / 2))
