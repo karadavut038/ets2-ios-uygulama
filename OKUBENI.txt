@@ -1,0 +1,47 @@
+PDF -> WORD ÇEVİRİCİ  v1.0
+==========================
+
+KURULUM (bir kez)
+  1. Klasörü ZIP'ten çıkarın (ör. Belgeler\PDF_Word_Cevirici).
+  2. KURULUM.bat dosyasına çift tıklayın.
+     Python yoksa önce python.org'dan kurun ve "Add python.exe to PATH"i işaretleyin.
+  3. Masaüstündeki "PDF Word Cevirici" kısayolundan programı açın.
+
+KULLANIM
+  1. "PDF Ekle", "Klasör Ekle" veya dosyaları listeye sürükleyip bırakın.
+  2. Kayıt yerini seçin (varsayılan: PDF'in bulunduğu klasör).
+  3. "WORD'E ÇEVİR"e basın. Biten dosyanın klasörü otomatik açılır.
+
+ÇEVİRİ MODLARI
+  Otomatik (önerilen)
+     - Normal (bilgisayarda oluşturulmuş) PDF  -> "Düzeni koru" modu
+     - İçinde taranmış sayfa olan PDF        -> "Tam düzenlenebilir" modu
+  Düzeni koru
+     Yazı tipi, boyut, renk, tablolar, sütunlar ve logolar korunur.
+     Metinler düzenlenebilir Word metni olarak gelir.
+  Tam düzenlenebilir (metin + OCR)
+     Her sayfa düz Word paragrafı ve gerçek Word tablosu olur.
+     Taranmış sayfalar OCR ile Türkçe metne çevrilir. Metin resim olarak gelmez.
+     Düzende kayma olan belgelerde de bu modu deneyin.
+
+TARANMIŞ PDF'LER İÇİN OCR (isteğe bağlı)
+  Tesseract-OCR:  https://github.com/UB-Mannheim/tesseract/wiki
+  Kurulumda "Additional language data" > "Turkish" seçeneğini işaretleyin.
+  Program, OCR'ın hazır olup olmadığını açılışta kayıt penceresinde yazar.
+
+GÜVENLİK ÖNLEMLERİ
+  - Aynı adlı Word dosyasının üzerine yazmaz, "ad (1).docx" olarak kaydeder.
+  - Önce geçici dosyaya yazar; hata çıkarsa yarım dosya bırakmaz.
+  - Word'de açık olan dosyanın üzerine yazmaya çalışırsa sizi uyarır.
+  - Şifreli PDF'lerde şifreyi sorar.
+  - Hatalar "cevirici_hatalar.log" dosyasına yazılır.
+
+DİĞER BİLGİSAYARLAR İÇİN
+  EXE_YAP.bat dosyasını çalıştırın. dist\PDF_Word_Cevirici.exe dosyası oluşur.
+  Bu dosya Python kurulu olmayan bilgisayarlarda da çalışır.
+
+İPUCU
+  Çevirisi kötü çıkan bir belgede diğer modu deneyin.
+  Çok karmaşık sayfa düzenlerinde ufak hizalama farkları olabilir.
+  Böyle durumlar için Word'ün kendi özelliği de kullanılabilir:
+  Word > Dosya > Aç > PDF seç.
