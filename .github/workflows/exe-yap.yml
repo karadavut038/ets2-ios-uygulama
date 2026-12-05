@@ -40,7 +40,14 @@ jobs:
       - name: Donusum testi (Turkce karakter, tablo, OCR)
         env:
           PYTHONIOENCODING: utf-8
-        run: python test_cevirici.py
+        run: |
+          $out = python test_cevirici.py 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          $out
+          $msg = $out -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'
+          if ($msg.Length -gt 30000) { $msg = $msg.Substring($msg.Length - 30000) }
+          Write-Output "::notice title=Test ciktisi::$msg"
+          exit $code
 
       - name: EXE olustur
         run: |
