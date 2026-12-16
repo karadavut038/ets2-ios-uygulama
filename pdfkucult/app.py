@@ -237,8 +237,15 @@ class App:
         r = self.root
         r.title(f"{APP_NAME} {__version__}")
         r.configure(bg=BG)
-        r.geometry("1220x800")
-        r.minsize(940, 620)
+        sw, sh = r.winfo_screenwidth(), r.winfo_screenheight()
+        W, H = min(1240, sw - 60), min(820, sh - 90)
+        r.geometry(f"{W}x{H}+{max(0, (sw - W) // 2)}+{max(0, (sh - H) // 2 - 20)}")
+        r.minsize(min(900, sw - 60), min(560, sh - 90))
+        if sw <= 1400 or sh <= 800:
+            try:
+                r.state("zoomed")  # küçük ekranlarda tam ekran aç
+            except tk.TclError:
+                pass
         st = ttk.Style(r)
         try:
             st.theme_use("clam")
@@ -372,7 +379,7 @@ class App:
             w.bind("<Button-4>", lambda e: self.canvas.yview_scroll(-2, "units"))
             w.bind("<Button-5>", lambda e: self.canvas.yview_scroll(2, "units"))
         self.empty = tk.Label(self.canvas, text="PDF veya fotoğrafları buraya sürükleyip bırak\n\nya da “+ Dosya ekle” ile seç",
-                              bg="#f7f5f2", fg=MUT, font=("Segoe UI", 15))
+                              bg="#f7f5f2", fg=MUT, font=("Segoe UI", 15), justify="left")
         self.empty_id = self.canvas.create_window(20, 20, window=self.empty, anchor="nw")
         self.empty.bind("<Button-1>", lambda e: self.add_files_dialog())
         self.gen_list = None
