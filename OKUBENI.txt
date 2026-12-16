@@ -1,0 +1,45 @@
+PDF KÜÇÜLTÜCÜ 1.0  –  Kullanım
+==============================
+
+Kurulum gerekmez. PDF_Kucultucu.exe dosyasına çift tıklaman yeterli.
+(İlk açılışta Windows "Bilinmeyen yayımcı" uyarısı verebilir:
+ "Ek bilgi" -> "Yine de çalıştır" de. Program internete bağlanmaz.)
+
+NE YAPAR?
+---------
+1) Sefer kağıdı modu
+   Kestirmeler'den çıkan PDF'i (ya da fotoğrafları) içeri at.
+   Program her fotoğrafta tabloyu bulur, eğikliği düzeltir, yan / ters
+   çekilmiş kağıtları çevirir, gölgeyi ve buruşukluğu siler, üstteki
+   isim ile alttaki imzayı da dahil ederek keser. Sonra sayfa başına
+   4 kağıt dizip küçük bir PDF kaydeder.
+   Örnek: 45 sayfalık 64 MB'lık PDF -> 12 sayfa, yaklaşık 3 MB.
+
+2) İrsaliye / belge modu
+   Aynısını tek tek belgeler için yapar (sayfa başına 1).
+
+3) Genel PDF küçültme
+   Herhangi bir PDF'i yazılarını bozmadan küçültür (sadece içindeki
+   resimleri küçültür). Her dosya "_kucuk" ekiyle yanına kaydedilir.
+
+ÖNİZLEME DÜĞMELERİ
+------------------
+  ↻   kağıdı 90° döndür
+  ✎   köşeleri elle düzelt (küçük resme çift tıklamak da olur)
+  ◀ ▶ sırasını değiştir
+  ✕   listeden çıkar
+  Sarı çerçeve = kağıt otomatik bulunamadı, kontrol et.
+  Küçük resme tek tık = büyük önizleme.
+
+NOTLAR
+------
+- Çıktı 30 MB'ı ya da 100 sayfayı aşarsa Claude'a sığsın diye
+  otomatik olarak _1, _2 ... diye parçalara bölünür.
+- Aynı isimde dosya varsa üzerine yazmaz, "(2)" ekler.
+- Ayarlar bir sonraki açılışta hatırlanır.
+- Bir sorun olursa kayıt dosyası:
+  %LOCALAPPDATA%\PDFKucultucu\kayit.log
+
+Komut satırı (isteğe bağlı):
+  PDF_Kucultucu.exe --selftest C:\klasor   -> kendi kendini sınar
+  PDF_Kucultucu.exe --cli --mod sefer --cikti C:\cikti.pdf girdi.pdf
