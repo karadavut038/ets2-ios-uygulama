@@ -148,6 +148,20 @@ def run(outdir: str) -> tuple[bool, str]:
             d2.close()
         finally:
             s.close()
+        # 2b) iPhone HEIC fotoğrafı okunabiliyor mu (pillow-heif doğru paketlendi mi)
+        from .sources import HEIC_OK, list_pages, load_page
+        if HEIC_OK:
+            try:
+                import pillow_heif
+                hp = os.path.join(outdir, "test_iphone.heic")
+                ph = make_photo(5)
+                pillow_heif.from_pillow(Image.fromarray(np.ascontiguousarray(ph[:, :, ::-1]))).save(hp, quality=80)
+                himg = load_page(list_pages(hp)[0])
+                check("iPhone HEIC fotoğrafı okundu", himg.shape[:2] == ph.shape[:2])
+            except Exception as e:
+                check("iPhone HEIC fotoğrafı okundu", False, f"({e})")
+        else:
+            check("iPhone HEIC desteği yüklü", False)
         # 3) genel küçültme: yazılı + resimli PDF, yazı korunmalı
         gen = os.path.join(outdir, "test_genel.pdf")
         doc = pymupdf.open()

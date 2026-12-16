@@ -57,20 +57,16 @@ jobs:
 
       - name: EXE olustur
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "PDF_Kucultucu" `
-            --icon icon.ico --version-file version_info.txt `
-            --add-data "pdfkucult/assets;pdfkucult/assets" `
-            --collect-all tkinterdnd2 --collect-all pillow_heif `
-            --hidden-import pymupdf --hidden-import cv2 `
-            --exclude-module matplotlib --exclude-module scipy --exclude-module pandas `
-            run.py
+          python -m PyInstaller --noconfirm --clean PDF_Kucultucu.spec
           Get-Item dist\PDF_Kucultucu.exe | Select Name, Length
 
       - name: EXE kendi kendini sinama
         run: |
           $d = "$env:RUNNER_TEMP\exe_selftest"
+          $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process dist\PDF_Kucultucu.exe -ArgumentList "--selftest","`"$d`"" -Wait -PassThru
-          $rep = Get-Content "$d\rapor.txt" -Raw -Encoding utf8
+          $sw.Stop()
+          $rep = (Get-Content "$d\rapor.txt" -Raw -Encoding utf8) + "`nToplam (exe acilisi dahil): $([math]::Round($sw.Elapsed.TotalSeconds,1)) sn`nEXE boyutu: $([math]::Round((Get-Item dist\PDF_Kucultucu.exe).Length/1MB,1)) MB"
           $rep
           $msg = $rep -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'
           Write-Output "::notice title=EXE kendi kendini sinama (kod $($p.ExitCode))::$msg"
@@ -126,6 +122,7 @@ jobs:
         run: |
           gh release delete pdf-kucultucu-v1 --yes --cleanup-tag 2>$null
           $global:LASTEXITCODE = 0
-          gh release create pdf-kucultucu-v1 PDF_Kucultucu_Windows.zip dist\PDF_Kucultucu.exe `
+          Compress-Archive -Path shots\* -DestinationPath ekran_goruntuleri.zip -Force
+          gh release create pdf-kucultucu-v1 PDF_Kucultucu_Windows.zip dist\PDF_Kucultucu.exe ekran_goruntuleri.zip `
             --target pdf-kucultucu --title "PDF Kucultucu (Windows)" `
             --notes "PDF_Kucultucu.exe'yi indirip cift tiklayin. Python gerekmez."
