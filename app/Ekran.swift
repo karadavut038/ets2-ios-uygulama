@@ -71,7 +71,7 @@ struct HesapKarti: View {
                     Menu {
                         if h.d == 2 { Button { depo.komut("sok", z) } label: { Label("Şimdi oyuna sok", systemImage: "play.fill") } }
                         if h.d == 0 && h.o == 1 { Button { depo.komut("ac", z) } label: { Label("Client'ı aç", systemImage: "power") } }
-                        if h.d != 0 { Button(role: .destructive) { sor = true } label: { Label("Kapatıp yeniden aç", systemImage: "arrow.triangle.2.circlepath") } }
+                        if h.d != 0 { Button(role: .destructive) { sor = true } label: { Label("Client'ı kapat, yeniden girsin", systemImage: "arrow.triangle.2.circlepath") } }
                     } label: { Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundColor(.soluk).frame(width: 40, height: 34, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(h.i + " için işlemler")
                 }
             }
@@ -91,7 +91,7 @@ struct HesapKarti: View {
             Serit(h: h)
         }
         .padding(.horizontal, 14).padding(.vertical, 12).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 14))
-        .alert(h.i + (h.n.isEmpty ? "" : " " + h.n) + " yeniden başlatılsın mı?", isPresented: $sor) { Button("Yeniden başlat", role: .destructive) { depo.komut("yeniden", h.z ?? -1) }; Button("Vazgeç", role: .cancel) {} } message: { Text("Client kapanır, yeniden açılır ve oyuna sokulur. 1-2 dakika sürer.") }
+        .alert(h.i + (h.n.isEmpty ? "" : " " + h.n) + " kapatılsın mı?", isPresented: $sor) { Button("Kapat", role: .destructive) { depo.komut("yeniden", h.z ?? -1) }; Button("Vazgeç", role: .cancel) {} } message: { Text("Client kapanır. Yeniden açılınca nöbetçi oyuna sokar.") }
     }
 }
 
@@ -99,6 +99,7 @@ struct AnaEkran: View {
     @EnvironmentObject var depo: Depo
     @State private var ekle = false
     @State private var ayar = false
+    @State private var kapatSor = false
 
     var body: some View {
         ZStack {
@@ -197,6 +198,11 @@ struct AnaEkran: View {
                     let bek = d.s.filter { $0.d == 2 }.count
                     kucuk(bek > 0 ? "Bekleyen \(bek) hesabı sok" : "Bekleyen yok", bek > 0) { depo.komut("hepsi") }
                     kucuk("RAM boşalt", false) { depo.komut("ram") }
+                }
+                let acik = d.s.filter { $0.d != 0 }.count
+                if acik > 0 {
+                    Button { kapatSor = true } label: { Text("Tüm client'ları kapat").font(.system(size: 15, weight: .semibold)).foregroundColor(.dustu).frame(maxWidth: .infinity).frame(height: 44).background(Color(0x33272A)).clipShape(RoundedRectangle(cornerRadius: 11)) }.buttonStyle(.plain)
+                        .alert("\(acik) client'ın hepsi kapatılsın mı?", isPresented: $kapatSor) { Button("Hepsini kapat", role: .destructive) { depo.komut("kapat") }; Button("Vazgeç", role: .cancel) {} } message: { Text(d.g == 1 ? "Yeniden açıldıklarında nöbetçi oyuna sokar. Açılıp girmesinler istiyorsan önce nöbetçiyi kapat." : "Nöbetçi kapalı, yeniden açılsalar da oyuna sokulmazlar.") }
                 }
             }
             if let h = depo.hata { uyari(h) } else if eski && !depo.soruluyor { uyari("Bilgisayardan haber yok. Gördüğün durum " + sure(yas) + " öncesinin. Bilgisayar ya da program kapalı olabilir.") }

@@ -94,6 +94,7 @@ struct AyarEkrani: View {
                     Button { Bildirim.gonder("deneme", "Bildirim çalışıyor kral.", onemli: false) } label: { dugme("Deneme bildirimi", ana: false) }
                     baslik("Gizlilik")
                     Text("Bilgiler bilgisayarda şifrelenir, ntfy.sh üzerinden geçer ve sadece bu telefonda açılır. Gönderdiğin komutlar da aynı şekilde şifrelidir, sadece senin eşleştirdiğin bilgisayar kabul eder.").font(.system(size: 15)).foregroundColor(.soluk)
+                    Text("Sürüm " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")).font(.system(size: 14)).foregroundColor(.soluk).padding(.top, 16)
                 }.padding(20)
             }
         }
