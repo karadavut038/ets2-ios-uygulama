@@ -11,6 +11,6 @@ yap() { # sdk hedef klasör
 yap iphoneos arm64-apple-ios15.0 build/Payload
 plutil -lint build/Payload/RoneyFarm.app/Info.plist; plutil -convert binary1 build/Payload/RoneyFarm.app/Info.plist
 ( cd build && zip -qry RoneyFarm.ipa Payload )
-yap iphonesimulator arm64-apple-ios15.0-simulator build/Sim
+yap iphonesimulator $(uname -m)-apple-ios15.0-simulator build/Sim
 /usr/libexec/PlistBuddy -c "Set :CFBundleSupportedPlatforms:0 iPhoneSimulator" build/Sim/RoneyFarm.app/Info.plist
 ls -la build
