@@ -3,11 +3,12 @@ on:
   push:
     branches: [roney-farm]
   workflow_dispatch:
+concurrency: { group: roney, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
   derle:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
