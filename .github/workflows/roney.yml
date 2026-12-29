@@ -1,0 +1,31 @@
+name: Roney Farm IPA
+on:
+  push:
+    branches: [roney-farm]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle ve test et
+        run: bash derle.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: RoneyFarm-ipa, path: build/RoneyFarm.ipa }
+      - name: Simülatörde aç, ekran görüntüsü al
+        continue-on-error: true
+        run: |
+          set -x
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          codesign -s - --force build/Sim/RoneyFarm.app || true
+          xcrun simctl install $ID build/Sim/RoneyFarm.app
+          mkdir -p shots
+          xcrun simctl launch $ID com.roney.farm; sleep 12; xcrun simctl io $ID screenshot shots/1-bos.png
+          xcrun simctl terminate $ID com.roney.farm; xcrun simctl launch $ID com.roney.farm -ornek; sleep 6; xcrun simctl io $ID screenshot shots/2-ornek.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekran, path: shots, if-no-files-found: ignore }
