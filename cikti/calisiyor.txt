@@ -1,6 +1,6 @@
 + ps aux
 + grep '[R]oneyFarm.app/RoneyFarm'
-runner           11969   0.1  0.7 34407880 108484   ??  Ss   12:17PM   0:04.85 /Users/runner/Library/Developer/CoreSimulator/Devices/5778AB22-157B-4E90-9DA5-9EEB111425FB/data/Containers/Bundle/Application/0994F52D-2C23-4D56-AD07-8987F0A70BCD/RoneyFarm.app/RoneyFarm -ornek
+runner            7737   2.1  0.7 34424728 109116   ??  Rs   12:31PM   0:05.46 /Users/runner/Library/Developer/CoreSimulator/Devices/5778AB22-157B-4E90-9DA5-9EEB111425FB/data/Containers/Bundle/Application/12607D0B-F790-48A9-AC2D-6ED54272B98A/RoneyFarm.app/RoneyFarm -ornek
 + ls /Users/runner/Library/Logs/DiagnosticReports
 + grep -i roney
 ++ ls -t '/Users/runner/Library/Logs/DiagnosticReports/*oney*'
