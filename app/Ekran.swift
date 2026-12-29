@@ -55,7 +55,9 @@ struct Serit: View {
 }
 
 struct HesapKarti: View {
-    let h: Hesap; let simdi: Double
+    @EnvironmentObject var depo: Depo
+    let h: Hesap; let simdi: Double; var mudahale = false
+    @State private var sor = false
     var renk: Color { h.d == 4 ? .canli : h.d == 5 ? .dustu : h.d == 0 ? (h.b != nil ? .dustu : .soluk) : .bekle }
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -65,18 +67,27 @@ struct HesapKarti: View {
                 Spacer(minLength: 6)
                 Circle().fill(renk).frame(width: 8, height: 8)
                 Text(h.x).font(.system(size: 14, weight: .semibold)).foregroundColor(renk).lineLimit(1)
+                if mudahale, let z = h.z {
+                    Menu {
+                        if h.d == 2 { Button { depo.komut("sok", z) } label: { Label("Şimdi oyuna sok", systemImage: "play.fill") } }
+                        if h.d == 0 && h.o == 1 { Button { depo.komut("ac", z) } label: { Label("Client'ı aç", systemImage: "power") } }
+                        if h.d != 0 { Button(role: .destructive) { sor = true } label: { Label("Kapatıp yeniden aç", systemImage: "arrow.triangle.2.circlepath") } }
+                    } label: { Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundColor(.soluk).frame(width: 40, height: 34, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(h.i + " için işlemler")
+                }
             }
             HStack(alignment: .firstTextBaseline) {
                 if let b = h.b {
                     Text(sure(simdi - b)).font(.system(size: 24, weight: .semibold).monospacedDigit()).foregroundColor(h.oyunda ? .yazi : renk)
                     Text(h.oyunda ? "bu oturum" : "dışarıda").font(.system(size: 13)).foregroundColor(.soluk)
                 } else { Text("-").font(.system(size: 24, weight: .semibold)).foregroundColor(.soluk) }
+                if let c = h.h, c > 0, h.oyunda { Text("CH\(c)").font(.system(size: 13, weight: .semibold)).foregroundColor(.soluk) }
                 Spacer(minLength: 6)
                 Text("Bugün " + sure(h.u) + (h.f > 0 ? ", \(h.f) düşme" : "")).font(.system(size: 13).monospacedDigit()).foregroundColor(.soluk).lineLimit(1).minimumScaleFactor(0.8)
             }
             Serit(h: h)
         }
-        .padding(.horizontal, 14).padding(.vertical, 12).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 14)).accessibilityElement(children: .combine)
+        .padding(.horizontal, 14).padding(.vertical, 12).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 14))
+        .alert(h.i + (h.n.isEmpty ? "" : " " + h.n) + " yeniden başlatılsın mı?", isPresented: $sor) { Button("Yeniden başlat", role: .destructive) { depo.komut("yeniden", h.z ?? -1) }; Button("Vazgeç", role: .cancel) {} } message: { Text("Client kapanır, yeniden açılır ve oyuna sokulur. 1-2 dakika sürer.") }
     }
 }
 
@@ -98,7 +109,16 @@ struct AnaEkran: View {
                 .font(.system(size: 19, weight: .medium)).foregroundColor(.soluk).padding(.leading, 16).padding(.trailing, 6).padding(.top, 6)
                 if let d = depo.durum { icerik(d) } else if depo.simdiki != nil { bekleyen } else { bos }
             }
+            if let m = depo.mesaj {
+                VStack { Spacer()
+                    HStack(spacing: 10) {
+                        if m.tur == 0 { ProgressView().tint(.bekle) } else { Image(systemName: m.tur == 1 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundColor(m.tur == 1 ? .canli : .bekle) }
+                        Text(m.metin).font(.system(size: 15, weight: .semibold)).foregroundColor(.yazi); Spacer(minLength: 0)
+                    }.padding(16).background(Color.cizgi).clipShape(RoundedRectangle(cornerRadius: 14)).padding(16)
+                }.transition(.move(edge: .bottom).combined(with: .opacity)).accessibilityAddTraits(.updatesFrequently)
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: depo.mesaj)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $ekle) { EkleEkrani().environmentObject(depo) }
         .sheet(isPresented: $ayar) { AyarEkrani(ekle: { ayar = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ekle = true } }).environmentObject(depo) }
@@ -113,14 +133,14 @@ struct AnaEkran: View {
                     ozet(d, yas)
                     ForEach(gruplar(d), id: \.0) { g in
                         Text(g.0).font(.system(size: 17, weight: .semibold)).foregroundColor(.yazi).padding(.top, 20).padding(.bottom, 8).padding(.leading, 2)
-                        VStack(spacing: 8) { ForEach(g.1, id: \.i) { HesapKarti(h: $0, simdi: simdi) } }
+                        VStack(spacing: 8) { ForEach(g.1, id: \.i) { HesapKarti(h: $0, simdi: simdi, mudahale: d.m == 1) } }
                     }
                     if d.s.isEmpty { Text("Bu bilgisayarda henüz client görülmedi.").font(.system(size: 15)).foregroundColor(.soluk).padding(.top, 24) }
                     if !d.e.isEmpty {
                         Text("Son olaylar").font(.system(size: 17, weight: .semibold)).foregroundColor(.yazi).padding(.top, 24).padding(.bottom, 4).padding(.leading, 2)
                         ForEach(d.e, id: \.self) { o in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Circle().fill(o.tur == "k" ? Color.dustu : o.tur == "s" ? .bekle : .canli).frame(width: 7, height: 7)
+                                Circle().fill(o.tur == "k" || o.tur == "a" ? Color.dustu : o.tur == "s" || o.tur == "o" ? .bekle : .canli).frame(width: 7, height: 7)
                                 Text(saat(o.t)).font(.system(size: 14, weight: .medium).monospacedDigit()).foregroundColor(.soluk)
                                 Text(o.metin).font(.system(size: 14)).foregroundColor(.yazi); Spacer(minLength: 0)
                             }.padding(.vertical, 7)
@@ -157,18 +177,30 @@ struct AnaEkran: View {
                 Spacer()
                 Text(depo.ornek ? "Örnek" : d.pc).font(.system(size: 15, weight: .semibold)).foregroundColor(.soluk).lineLimit(1)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(d.g == 1 ? "Nöbetçi açık" : "Nöbetçi kapalı").font(.system(size: 16, weight: .semibold)).foregroundColor(d.g == 1 ? .yazi : .bekle)
-                Text(d.l).font(.system(size: 14)).foregroundColor(.soluk).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(d.g == 1 ? "Nöbetçi açık" : "Nöbetçi kapalı").font(.system(size: 16, weight: .semibold)).foregroundColor(d.g == 1 ? .yazi : .bekle)
+                    Text(d.l).font(.system(size: 14)).foregroundColor(.soluk).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if d.m == 1 { Toggle("Nöbetçi", isOn: Binding(get: { d.g == 1 }, set: { depo.komut("nobetci", $0 ? 1 : 0) })).labelsHidden().tint(.canli) }
             }
             HStack(spacing: 0) {
                 sayi(sure(d.s.reduce(0) { $0 + $1.u }), "bugün toplam"); Spacer(); sayi("\(d.s.reduce(0) { $0 + $1.f })", "düşme"); Spacer(); sayi("%\(d.r)", "RAM"); Spacer(); sayi("%\(d.c)", "işlemci")
+            }
+            if d.m == 1 {
+                HStack(spacing: 10) {
+                    let bek = d.s.filter { $0.d == 2 }.count
+                    kucuk(bek > 0 ? "Bekleyen \(bek) hesabı sok" : "Bekleyen yok", bek > 0) { depo.komut("hepsi") }
+                    kucuk("RAM boşalt", false) { depo.komut("ram") }
+                }
             }
             if let h = depo.hata { uyari(h) } else if eski && !depo.soruluyor { uyari("Bilgisayardan haber yok. Gördüğün durum " + sure(yas) + " öncesinin. Bilgisayar ya da program kapalı olabilir.") }
             else if !depo.ornek { Text(depo.soruluyor ? "Bilgisayara soruluyor" : "Güncel, " + saat(d.t)).font(.system(size: 13)).foregroundColor(.soluk) }
         }
         .padding(16).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 18))
     }
+    func kucuk(_ t: String, _ ana: Bool, _ is_: @escaping () -> Void) -> some View { Button(action: is_) { Text(t).font(.system(size: 15, weight: .semibold)).foregroundColor(ana ? Color(0x1B1405) : .yazi).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).frame(height: 44).background(ana ? Color.bekle : Color.kart2).clipShape(RoundedRectangle(cornerRadius: 11)) }.buttonStyle(.plain) }
     func sayi(_ a: String, _ b: String) -> some View { VStack(alignment: .leading, spacing: 1) { Text(a).font(.system(size: 18, weight: .semibold).monospacedDigit()).foregroundColor(.yazi); Text(b).font(.system(size: 12)).foregroundColor(.soluk) } }
     func uyari(_ t: String) -> some View { Text(t).font(.system(size: 14)).foregroundColor(.yazi).padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color(0x5A2F2E)).clipShape(RoundedRectangle(cornerRadius: 10)) }
 

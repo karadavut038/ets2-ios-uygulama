@@ -70,6 +70,7 @@ struct AyarEkrani: View {
     @Environment(\.dismiss) var kapat
     let ekle: () -> Void
     @State private var silinecek: Bilgisayar?
+    @State private var izin: Bool?
     var body: some View {
         ZStack {
             Color.zemin.ignoresSafeArea()
@@ -87,14 +88,21 @@ struct AyarEkrani: View {
                     Button { ekle() } label: { dugme("Bilgisayar ekle", ana: true) }.padding(.top, 4)
                     Text("Ev ve iş için ayrı ayrı ekleyebilirsin. Adını bilgisayardaki programdan değiştirirsin.").font(.system(size: 14)).foregroundColor(.soluk)
                     baslik("Bildirim")
-                    Text("Client düşünce haber almak için ücretsiz ntfy uygulamasını kur. Programın Ayarlar sayfasındaki konu adını orada ekle. Bu uygulama kapalıyken kendisi bildirim gösteremez.").font(.system(size: 15)).foregroundColor(.soluk)
+                    satir("Arka planda nöbet", "Uygulama arkadayken bağlı kalır, bildirimi kendisi atar. Biraz fazla şarj yer. Uygulamayı yukarı kaydırıp kapatırsan susar.", $depo.nobet)
+                    satir("Her düşmede haber ver", "Kapalıysa sadece giremeyen, sık düşen ve seni bekleyen hesaplar için bildirim gelir.", $depo.herDusme)
+                    if izin == false { Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Text("iPhone'da bildirim izni kapalı, açmak için dokun").font(.system(size: 15, weight: .semibold)).foregroundColor(.dustu).frame(minHeight: 44) } }
+                    Button { Bildirim.gonder("deneme", "Bildirim çalışıyor kral.", onemli: false) } label: { dugme("Deneme bildirimi", ana: false) }
                     baslik("Gizlilik")
-                    Text("Bilgiler bilgisayarda şifrelenir, ntfy.sh üzerinden geçer ve sadece bu telefonda açılır. Bu uygulama bilgisayardaki hiçbir şeyi değiştirmez.").font(.system(size: 15)).foregroundColor(.soluk)
+                    Text("Bilgiler bilgisayarda şifrelenir, ntfy.sh üzerinden geçer ve sadece bu telefonda açılır. Gönderdiğin komutlar da aynı şekilde şifrelidir, sadece senin eşleştirdiğin bilgisayar kabul eder.").font(.system(size: 15)).foregroundColor(.soluk)
                 }.padding(20)
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear { Bildirim.izinIste { izin = $0 } }
         .alert("Kaldırılsın mı?", isPresented: Binding(get: { silinecek != nil }, set: { if !$0 { silinecek = nil } }), presenting: silinecek) { p in Button("Kaldır", role: .destructive) { depo.sil(p.kod) }; Button("Vazgeç", role: .cancel) {} } message: { p in Text(p.ad + " bu telefondan kaldırılır. Bilgisayardaki program çalışmaya devam eder.") }
+    }
+    func satir(_ t: String, _ a: String, _ b: Binding<Bool>) -> some View {
+        Toggle(isOn: b) { VStack(alignment: .leading, spacing: 3) { Text(t).font(.system(size: 16, weight: .semibold)).foregroundColor(.yazi); Text(a).font(.system(size: 13)).foregroundColor(.soluk) } }.tint(.canli).padding(14).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 13))
     }
     func baslik(_ t: String) -> some View { Text(t).font(.system(size: 17, weight: .semibold)).foregroundColor(.yazi).padding(.top, 16) }
 }
