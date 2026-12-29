@@ -75,15 +75,19 @@ struct HesapKarti: View {
                     } label: { Image(systemName: "ellipsis.circle").font(.system(size: 20)).foregroundColor(.soluk).frame(width: 40, height: 34, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(h.i + " için işlemler")
                 }
             }
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
                 if let b = h.b {
-                    Text(sure(simdi - b)).font(.system(size: 24, weight: .semibold).monospacedDigit()).foregroundColor(h.oyunda ? .yazi : renk)
-                    Text(h.oyunda ? "bu oturum" : "dışarıda").font(.system(size: 13)).foregroundColor(.soluk)
+                    Text(sure(simdi - b)).font(.system(size: 24, weight: .semibold).monospacedDigit()).foregroundColor(h.oyunda ? .yazi : renk).lineLimit(1).fixedSize()
+                    Text(h.oyunda ? "bu oturum" : "dışarıda").font(.system(size: 13)).foregroundColor(.soluk).lineLimit(1)
                 } else { Text("-").font(.system(size: 24, weight: .semibold)).foregroundColor(.soluk) }
-                if let c = h.h, c > 0, h.oyunda { Text("CH\(c)").font(.system(size: 13, weight: .semibold)).foregroundColor(.soluk) }
                 Spacer(minLength: 6)
-                Text("Bugün " + sure(h.u) + (h.f > 0 ? ", \(h.f) düşme" : "")).font(.system(size: 13).monospacedDigit()).foregroundColor(.soluk).lineLimit(1).minimumScaleFactor(0.8)
+                if let c = h.h, c > 0, h.oyunda { Text("CH\(c)").font(.system(size: 14, weight: .semibold)).foregroundColor(.soluk).lineLimit(1) }
             }
+            HStack {
+                Text("Bugün " + sure(h.u)).lineLimit(1)
+                Spacer(minLength: 6)
+                Text(h.f > 0 ? "\(h.f) düşme" : "Düşme yok").lineLimit(1)
+            }.font(.system(size: 14).monospacedDigit()).foregroundColor(.soluk)
             Serit(h: h)
         }
         .padding(.horizontal, 14).padding(.vertical, 12).background(Color.kart).clipShape(RoundedRectangle(cornerRadius: 14))
